@@ -54,13 +54,13 @@ subroutine calc_rho_and_pres(m,r,rho,pres)
  tol = 1d-3       ! Relative tolerance for matching surface pressure and radius to desired values
  !
  ! EoS options
- ieos = 10
+ ieos = 12     ! only ieos=2,10,12,20 are supported
  irecomb = 0   ! only used for ieos = 20
- ientropy = 2  ! Include both gas and radiation entropy, only used for do_ledoux = .false.
- gamma = 5./3. ! Polytropic index
- gmw = 0.61821 ! Assumed mean molecular weight
- X_in = 0.687
- Z_in = 0.0142
+ ientropy = 2  ! include both gas and radiation entropy, only used for do_ledoux = .false.
+ gamma = 5./3. ! adiabatic index, only used for ieos=2,12
+ gmw = 0.61821 ! mean molecular weight, only used for ieos=12
+ X_in = 0.687  ! hydrogen mass fraction (only used for ieos=10,20)
+ Z_in = 0.0142 ! metallicity (only used for ieos=10,20)
  !-----------------------------------------------------------------------------------------
 
  print*,'CONSTRUCTING FIXED ENTROPY STAR'

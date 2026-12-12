@@ -1,22 +1,12 @@
 ## Getting the code
-This code requires several modules from the publicly-available SPH code [Phantom](https://github.com/danieljprice/phantom). This means there are two ways to install this code, depending on whether or not you already have Phantom on your machine.
-
-### If you don't have Phantom
-You don't have to install Phantom separately. Phantom has been incorporated as a git submodule to this repository. This means that this repository stores a copy of the Phantom repository, but the commit history of Phantom is independent from this code's. To clone this repository including the Phantom submodule, you must include the `--recurse-submodules` flag:
+This code requires several modules from the publicly-available SPH code [Phantom](https://github.com/danieljprice/phantom). If you don't have Phantom, please download it following the instructions on its [Github repository](https://github.com/danieljprice/phantom). Set the environment variable `PHANTOM_DIR` to the path to your Phantom directory, e.g.:
 ```
-git clone --recurse-submodules git@github.com:themikelau/flat-entropy-star.git
+export PHANTOM_DIR=/home/user/phantom
 ```
-You should see that the `flat-entropy-star` repository contains a copy of `phantom`.
-
-### If you already have Phantom
-If you already have Phantom on your machine, clone this repository with the usual command, without the `--recurse-submodules` flag shown above. But then, you need to create a soft link to Phantom. If `PHANTOM_DIR` is the path to your Phantom directory, execute the following from the `flat-entropy-star` directory:
-```
-ln -s PHANTOM_DIR phantom
-```
-Whatever version of Phantom you have is probably newer and not backward compatible with this code. Thus, to compile `flat-entropy-star`, you should check out a Phantom version that is known to be compatible, e.g. one with the commit hash `5e80c1b`. If there are further issues, feel free to contact me. 
+You may add this line to your .bashrc or .zshrc to avoid having to manually define this variable every time you wish to compile the code.
 
 ## Setting up your calculation
-Before compile the code, you should set up your calculation by editing `fixed_S_profile.f90`. Calculation settings are specified by editing part of the `calc_rho_and_pres` subroutine:
+Before compiling the code, set up your calculation by editing the following part of `fixed_S_profile.f90`:
 ```
  !-----------------------------------------------------------------------------------------
  ! USER SETTINGS
@@ -35,26 +25,29 @@ Before compile the code, you should set up your calculation by editing `fixed_S_
  rcore = 18.5 * solarr
  !
  ! Choose desired stellar radius to shoot for
- Rstar = 4.3061478138863500d13
+ Rstar = 4.3061478138863500e13
  !
  ! Desired surface pressure
  surfpres = 300.
  !
  ! Adjustment factor for shooting
  rhofac0 = 0.01   ! Multiplicative factor for adjusting central density
- Sfac = 0.008      ! Additive factor for adjusting entropy
- tol = 1d-3           ! Relative tolerance for matching surface pressure and radius to desired values
+ Sfac = 0.008     ! Additive factor for adjusting entropy
+ tol = 1d-3       ! Relative tolerance for matching surface pressure and radius to desired values
  !
  ! EoS options
- ieos = 12
- ientropy = 2         ! Include both gas and radiation entropy
- gamma = 5./3.     ! Polytropic index
- gmw = 0.61821   ! Assumed mean molecular weight
+ ieos = 12       ! only ieos=2,10,12,20 are supported
+ irecomb = 0     ! only used for ieos = 20
+ ientropy = 2    ! include both gas and radiation entropy, only used for do_ledoux = .false.
+ gamma = 5./3.   ! adiabatic index, only used for ieos=2,12
+ gmw = 0.61821   ! mean molecular weight, only used for ieos=12
+ X_in = 0.687    ! hydrogen mass fraction (only used for ieos=10,20)
+ Z_in = 0.0142   ! metallicity (only used for ieos=10,20)
  !-----------------------------------------------------------------------------------------
 ```
-In a nutshell, specify the stellar mass, stellar radius, core mass, and core radius. An outer boundary condition is specified as the surface pressure, which should not be "too high" to avoid expansion. You should also specify EoS-related settings: `ieos` (equation of state type, following what Phantom uses), `ientropy` (see the `entropy` function in Phantom's `eos` module), `gamma` (polytropic index), and `gmw` (mean molecular weight, assumed to be constant throughout star).
+In a nutshell, specify the stellar mass, stellar radius, core mass, and core radius. The surface pressure specifies the outer boundary condition. You should also specify EoS-related options: `ieos` (equation of state type, following what Phantom uses), `ientropy` (see the `entropy` function in Phantom's `eos` module), `gamma` (adiabatic index), and `gmw` (mean molecular weight, assumed to be constant throughout star). So far, only ideal gas (`ieos=2`), MESA (`ieos=10`), ideal gas + radiation (`ieos=12`), and ideal gas + radiation + recombination (`ieos=20`) are supported (see their descriptions in Phantom documentation), and not all equations of state use all of the listed options.
 
-You should also set sensible initial guesses for the central density and fixed value of specific entropy. If you are trying to set up a flat-entropy giant-star envelope, you could set `Sc` to be the specific entropy in a reference stellar model. Play with these values if the code is struggling to converge onto a solution:
+You should also set sensible initial guesses for the central density and fixed value of specific entropy. If you are trying to set up a flat-entropy giant-star envelope, you could set `Sc` to be the specific entropy in a reference stellar model. Vary these values if the code struggles to converge onto a solution.
 ```
  !-----------------------------------------------------------------------------------------
  ! INITIAL GUESSES
@@ -72,12 +65,12 @@ You should also set sensible initial guesses for the central density and fixed v
 ```
 
 ## Compilation and execution
-To compile the code, simply type
+To compile the code, type
 ```
-make fixedSprofile
+make flatSstar
 ```
-Hopefully this is successful, and you should now have the executable `fixedSprofile`, which can be run by typing
+Hopefully this is successful, and you should now have the executable `flatSstar`, which can be run by typing
 ```
-./fixedSprofile
+./flatSstar
 ```
-You must delete `fixedSprofile` and recompile every time you tweak the settings in `fixed_S_profile.f90`.
+You must recompile every time you modify the settings in `fixed_S_profile.f90`.
