@@ -1,10 +1,10 @@
 program write_uTprofile
- use rho_profile, only:read_mesa
- use eos,         only:calc_temp_and_ene,ieos,gmw,X_in,Z_in,init_eos,gamma,equationofstate
- use units,       only:set_units,unit_density,unit_velocity,unit_ergg
- use physcon,     only:solarm,solarr
+ use readwrite_mesa, only:read_mesa,write_mesa
+ use eos,            only:calc_temp_and_ene,ieos,gmw,X_in,Z_in,init_eos,gamma,equationofstate
+ use units,          only:set_units,unit_density,unit_velocity,unit_ergg
+ use physcon,        only:solarm,solarr
  implicit none
- real, allocatable, dimension(:) :: m,r,rho,pres,ene,temp,Xfrac,Yfrac,csound
+ real, allocatable, dimension(:) :: m,r,rho,pres,ene,temp,Xfrac,Yfrac,mu,csound
  real :: Mstar,spsoundi,ponrhoi,eni
  integer :: ierr,i
  character(len=120) :: inputpath,outputpath
@@ -24,7 +24,7 @@ program write_uTprofile
  !--------------------------
 
  call set_units(solarr,solarm,G=1.)
- call read_mesa(inputpath,rho,r,pres,m,ene,temp,Xfrac,Yfrac,Mstar,ierr,cgsunits=.true.)
+ call read_mesa(inputpath,rho,r,pres,m,ene,temp,X_in,Z_in,Xfrac,Yfrac,mu,Mstar,ierr,cgsunits=.true.)
  if (ierr == 1) print*,'Error: Cannot read file'
  call init_eos(ieos,ierr)
  

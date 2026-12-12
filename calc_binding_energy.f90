@@ -1,14 +1,14 @@
 program calc_binding_energy
- use readwrite_mesa,only:write_mesa
- use eos,         only:calc_temp_and_ene,ieos,gmw,X_in,Z_in,init_eos,gamma
- use eos_gasradrec, only:irecomb
- use kernel,      only:kernel_softening
- use physcon,     only:solarm,solarr,gg,radconst,kb_on_mh
+ use readwrite_mesa, only:read_mesa,write_mesa
+ use eos,            only:calc_temp_and_ene,ieos,gmw,X_in,Z_in,init_eos,gamma
+ use eos_gasradrec,  only:irecomb
+ use kernel,         only:kernel_softening
+ use physcon,        only:solarm,solarr,gg,radconst,kb_on_mh
  implicit none
  character(len=120) :: inputpath,outpath
  integer :: ierr,i,iunit
  logical :: iwritefile
- real, allocatable, dimension(:) :: m,r,rho,pres,ene,temp,Xfrac,Yfrac
+ real, allocatable, dimension(:) :: m,r,rho,pres,ene,temp,Xfrac,Yfrac,mu
  real :: Mstar,hsoft,rcore,mcore,dum,q,potencore,guesseint = 0.,&
          bind_int,bind_grav,bind_th,Egas,Erad,Erec,phi,ethi,egasi,eradi,ereci,mui,dmi
 
@@ -29,7 +29,7 @@ program calc_binding_energy
  !--------------------------
 
  ! Only density and pressure are used
- call read_mesa(inputpath,rho,r,pres,m,ene,temp,Xfrac,Yfrac,Mstar,ierr,cgsunits=.true.)
+ call read_mesa(inputpath,rho,r,pres,m,ene,temp,X_in,Z_in,Xfrac,Yfrac,mu,Mstar,ierr,cgsunits=.true.)
  if (ierr == 1) print*,'Error: Cannot read file'
  call init_eos(ieos,ierr)
 
