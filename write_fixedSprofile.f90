@@ -10,6 +10,8 @@ program write_fixed_S_profile
 
  call calc_rho_and_pres(m,r,rho,pres)
  allocate(ene(0:size(m)-1), temp(0:size(m)-1))
+ temp = 0.
+ ene = 0.
  print*,'Calculating thermal profile'
  do i = 0,size(m)-1
      call calc_temp_and_ene(ieos,rho(i),pres(i),ene(i),temp(i),ierr)

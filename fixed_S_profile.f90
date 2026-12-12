@@ -1,4 +1,5 @@
 module fixedSprofile
+ use io, only:fatal
  implicit none
 
  logical :: do_ledoux = .false.
@@ -6,8 +7,8 @@ module fixedSprofile
 contains
 
 subroutine calc_rho_and_pres(m,r,rho,pres)
- use physcon, only:solarm,solarr,kb_on_mh
- use eos, only:init_eos,entropy,gmw,ieos,gamma,X_in,Z_in
+ use physcon, only:solarm,solarr,Rg
+ use eos, only:init_eos,entropy,gmw,ieos,gamma,X_in,Z_in,irecomb
 !  use readwrite_mesa, only:write_mesa
  real, allocatable, dimension(:), intent(inout) :: m,r,rho,pres
  real, allocatable, dimension(:) :: dm,dm_c
@@ -54,7 +55,8 @@ subroutine calc_rho_and_pres(m,r,rho,pres)
  !
  ! EoS options
  ieos = 10
- ientropy = 2  ! Include both gas and radiation entropy
+ irecomb = 0   ! only used for ieos = 20
+ ientropy = 2  ! Include both gas and radiation entropy, only used for do_ledoux = .false.
  gamma = 5./3. ! Polytropic index
  gmw = 0.61821 ! Assumed mean molecular weight
  X_in = 0.687
@@ -169,7 +171,7 @@ subroutine calc_rho_and_pres(m,r,rho,pres)
        if (do_ledoux) then ! decrease delta to decrease radius
           delta = (1-Sfac)*delta
        else ! Decrease value of constant entropy to decrease radius
-          Sc = Sc - kb_on_mh * Sfac / gmw
+          Sc = Sc - Rg * Sfac / gmw
        endif
     endif
     if ( (Rstar - R_old) * (Rstar - r(n)) < 0. ) then
@@ -196,7 +198,7 @@ subroutine one_shot(Sc,delta,mcore,rcore,m,dm,dm_c,r,rho,pres,ientropy)
  real, allocatable, dimension(:), intent(inout) :: r,rho,pres
  integer, intent(in)                            :: ientropy
  integer                                        :: i,N
- real                                           :: gamma1_i
+ real                                           :: gamma1_i,Gamma1_dlnrho_dlnpi
 
  N = size(m)-1
  do i = 1,N-1
@@ -288,15 +290,26 @@ end function gcore
 !+
 !-----------------------------------------------------------------------
 subroutine get_gamma1_from_rho_p(rho,pres,gamma1)
- use eos_mesa, only:get_eos_eT_from_rhop_mesa
+ use eos,               only:X_in,Z_in,ieos
+ use eos_mesa,          only:get_eos_eT_from_rhop_mesa
+ use eos_gasradrec,     only:calc_uT_from_rhoP_gasradrec,get_cs2
  use mesa_microphysics, only:getvalue_mesa
  real, intent(in)  :: rho,pres
  real, intent(out) :: gamma1
- real              :: ui,tempi
+ real              :: ui,tempi,mui,cs2
  integer           :: ierr
 
- call get_eos_eT_from_rhop_mesa(rho,pres,ui,tempi)
- call getvalue_mesa(rho,ui,11,gamma1,ierr)
+ tempi = 0.
+ if (ieos==10) then
+    call get_eos_eT_from_rhop_mesa(rho,pres,ui,tempi)
+    call getvalue_mesa(rho,ui,11,gamma1,ierr)
+ elseif (ieos==20) then
+    call calc_uT_from_rhoP_gasradrec(rho,pres,X_in,1.-X_in-Z_in,tempi,ui,mui,ierr)
+    cs2 = get_cs2(rho,tempi,X_in,1.-X_in-Z_in)
+    gamma1 = cs2*rho/pres
+ else
+    call fatal('get_gamma1_from_rho_p','unsupported eos type, only ieos=10,20 implemented')
+ endif
 
  end subroutine get_gamma1_from_rho_p
 
@@ -339,7 +352,6 @@ end subroutine get_pres_from_rho_gamma1
 !+
 !-----------------------------------------------------------------------
 subroutine get_pres_from_rho_s(rho,S,pres,mu,presguess,ientropy)
- use physcon, only:kb_on_mh
  use eos, only:entropy
  real, intent(in)    :: rho,S,mu,presguess
  real, intent(inout) :: pres
